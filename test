@@ -1,0 +1,104 @@
+-- [[ BRAINROT SECRET - NOCLIP EDITION ]] --
+local ICON_ID = "rbxassetid://102031247273591" 
+local SPEED_VAL = 2.5 
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+-- Xóa UI cũ nếu có
+local oldUI = game:GetService("CoreGui"):FindFirstChild("Brainrot_Noclip_Fixed")
+if oldUI then oldUI:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Brainrot_Noclip_Fixed"
+ScreenGui.Parent = game:GetService("CoreGui") or LP:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false 
+
+-- [[ 1. NÚT TOGGLE RAINBOW ]] --
+local ToggleBtn = Instance.new("ImageButton", ScreenGui)
+ToggleBtn.Size = UDim2.new(0, 60, 0, 60)
+ToggleBtn.Position = UDim2.new(0, 15, 0.2, 0)
+ToggleBtn.Image = ICON_ID
+ToggleBtn.BackgroundColor3 = Color3.new(0,0,0)
+ToggleBtn.Draggable = true
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(1, 0)
+
+local Stroke = Instance.new("UIStroke", ToggleBtn)
+Stroke.Thickness = 3
+local Gradient = Instance.new("UIGradient", Stroke)
+Gradient.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromHSV(0,1,1)), ColorSequenceKeypoint.new(1, Color3.fromHSV(1,1,1))}
+task.spawn(function() while task.wait() do Gradient.Rotation = (tick() * 120) % 360 end end)
+
+-- [[ 2. KHUNG CHỨA ]] --
+local Container = Instance.new("Frame", ScreenGui)
+Container.Size = UDim2.new(0, 320, 0, 250)
+Container.Position = UDim2.new(0.5, -160, 0.4, -125)
+Container.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Instance.new("UICorner", Container)
+
+local Title = Instance.new("TextLabel", Container)
+Title.Text = "NOCLIP SECRET HUB"; Title.Size = UDim2.new(1,0,0,40); Title.TextColor3 = Color3.new(1,1,1); Title.Font = Enum.Font.GothamBold; Title.BackgroundTransparency = 1
+
+local Flags = { Speed = false, Jump = false, Protect = false, Noclip = false }
+
+local function AddHack(name, pos, flag)
+    local b = Instance.new("TextButton", Container)
+    b.Size = UDim2.new(0.9, 0, 0, 40); b.Position = pos
+    b.Text = name .. ": OFF"; b.BackgroundColor3 = Color3.fromRGB(45,45,45); b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamMedium; Instance.new("UICorner", b)
+    
+    b.MouseButton1Click:Connect(function()
+        Flags[flag] = not Flags[flag]
+        b.Text = name .. ": " .. (Flags[flag] and "ON" or "OFF")
+        b.BackgroundColor3 = Flags[flag] and Color3.fromRGB(0, 170, 127) or Color3.fromRGB(45,45,45)
+    end)
+end
+
+AddHack("NOCLIP (XUYÊN TƯỜNG VIP)", UDim2.new(0.05, 0, 0.2, 0), "Noclip")
+AddHack("BẢO VỆ 2 MẠNG", UDim2.new(0.05, 0, 0.4, 0), "Protect")
+AddHack("SIÊU TỐC ĐỘ", UDim2.new(0.05, 0, 0.6, 0), "Speed")
+AddHack("NHẢY VÔ TẬN", UDim2.new(0.05, 0, 0.8, 0), "Jump")
+
+-- [[ LOGIC VẬN HÀNH ]] --
+RunService.Stepped:Connect(function()
+    local char = LP.Character
+    if not char then return end
+
+    -- Noclip Logic (Chỉ tắt collide của các bộ phận chính để không rơi sàn)
+    if Flags.Noclip then
+        for _, v in pairs(char:GetDescendants()) do
+            if v:IsA("BasePart") and v.CanCollide == true then
+                v.CanCollide = false
+            end
+        end
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    local char = LP.Character
+    if not char then return end
+
+    -- Speed
+    if Flags.Speed and char:FindFirstChild("HumanoidRootPart") and char.Humanoid.MoveDirection.Magnitude > 0 then
+        char.HumanoidRootPart.CFrame = char.HumanoidRootPart.CFrame + (char.Humanoid.MoveDirection * SPEED_VAL)
+    end
+
+    -- Protect 2 Lives
+    if Flags.Protect then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 and hum.Health < 30 then
+            hum.Health = hum.MaxHealth
+            local ff = Instance.new("ForceField", char)
+            task.delay(3, function() if ff then ff:Destroy() end end)
+        end
+    end
+end)
+
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if Flags.Jump and LP.Character and LP.Character:FindFirstChildOfClass("Humanoid") then
+        LP.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+ToggleBtn.MouseButton1Click:Connect(function() Container.Visible = not Container.Visible end)
